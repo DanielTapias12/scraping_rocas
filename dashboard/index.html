@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PIAR360 | Dashboard de Rendimiento</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.3);
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background: var(--bg-dark);
+            color: #f8fafc;
+            min-height: 100vh;
+            padding: 2rem;
+            background-image: radial-gradient(circle at 10% 20%, rgba(56, 189, 248, 0.05) 0%, transparent 40%),
+                              radial-gradient(circle at 90% 80%, rgba(139, 92, 246, 0.05) 0%, transparent 40%);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-weight: 700;
+            font-size: 2.5rem;
+            background: linear-gradient(to right, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .kpi-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .kpi-card {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            padding: 1.5rem;
+            border-radius: 1.5rem;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+        }
+
+        .kpi-value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: var(--accent);
+            display: block;
+        }
+
+        .kpi-label {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+        }
+
+        .chart-card {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            padding: 1.5rem;
+            border-radius: 1.5rem;
+            min-height: 400px;
+        }
+
+        .chart-card.full-width {
+            grid-column: span 2;
+        }
+
+        .chart-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #cbd5e1;
+        }
+
+        .filters {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            background: var(--glass);
+            padding: 1rem;
+            border-radius: 1rem;
+            border: 1px solid var(--glass-border);
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        select {
+            background: #1e293b;
+            color: white;
+            border: 1px solid var(--glass-border);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        select:focus {
+            border-color: var(--accent);
+        }
+
+        .btn-clear {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            margin-top: auto;
+            transition: opacity 0.3s;
+        }
+
+        .btn-clear:hover {
+            opacity: 0.8;
+        }
+
+        @media (max-width: 1024px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            .chart-card.full-width {
+                grid-column: span 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>Rendimiento Académico</h1>
+                <p style="color: #94a3b8;">Análisis Interactivo - Versión ROCAS</p>
+            </div>
+            <div style="background: var(--accent); padding: 0.5rem 1.5rem; border-radius: 2rem; font-weight: 600; color: #010409;">
+                LIVE DATA
+            </div>
+        </header>
+
+        <div class="filters">
+            <div class="filter-group">
+                <label style="font-size: 0.8rem; color: #94a3b8;">FILTRAR POR EDAD</label>
+                <select id="filter-age">
+                    <option value="all">Todas las edades</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label style="font-size: 0.8rem; color: #94a3b8;">TRABAJO MEDIO TIEMPO</label>
+                <select id="filter-job">
+                    <option value="all">Todos</option>
+                    <option value="Yes">Con Trabajo</option>
+                    <option value="No">Sin Trabajo</option>
+                </select>
+            </div>
+            <button class="btn-clear" onclick="clearFilters()">LIMPIAR</button>
+        </div>
+
+        <div class="kpi-container">
+            <div class="kpi-card">
+                <span class="kpi-value" id="total-students">0</span>
+                <span class="kpi-label">Estudiantes</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-value" id="avg-score">0</span>
+                <span class="kpi-label">Promedio General</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-value" id="max-score">0</span>
+                <span class="kpi-label">Puntaje Máximo</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-value" id="study-hours">0h</span>
+                <span class="kpi-label">Horas Estudio Prom.</span>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card full-width">
+                <p class="chart-title">Distribución de Puntajes (Estudio vs Examen)</p>
+                <div id="scatter-chart"></div>
+            </div>
+            <div class="chart-card">
+                <p class="chart-title">Rendimiento por Edad</p>
+                <div id="bar-chart"></div>
+            </div>
+            <div class="chart-card">
+                <p class="chart-title">Impacto de Trabajo Medio Tiempo</p>
+                <div id="pie-chart"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let rawData = [];
+        let charts = {};
+
+        async function loadData() {
+            try {
+                const response = await fetch('data.json');
+                rawData = await response.json();
+                
+                populateAgeFilter(rawData);
+                initDashboard(rawData);
+                setupListeners();
+            } catch (error) {
+                console.error('Error cargando datos:', error);
+            }
+        }
+
+        function populateAgeFilter(data) {
+            const ages = [...new Set(data.map(d => d.Age))].sort((a,b) => a-b);
+            const select = document.getElementById('filter-age');
+            ages.forEach(age => {
+                const opt = document.createElement('option');
+                opt.value = age;
+                opt.innerText = age + ' años';
+                select.appendChild(opt);
+            });
+        }
+
+        function setupListeners() {
+            document.getElementById('filter-age').addEventListener('change', applyFilters);
+            document.getElementById('filter-job').addEventListener('change', applyFilters);
+        }
+
+        function applyFilters() {
+            const age = document.getElementById('filter-age').value;
+            const job = document.getElementById('filter-job').value;
+
+            let filtered = rawData;
+            if (age !== 'all') filtered = filtered.filter(d => d.Age == age);
+            if (job !== 'all') filtered = filtered.filter(d => d['Part-Time Job'] == job);
+
+            updateDashboard(filtered);
+        }
+
+        function clearFilters() {
+            document.getElementById('filter-age').value = 'all';
+            document.getElementById('filter-job').value = 'all';
+            updateDashboard(rawData);
+        }
+
+        function initDashboard(data) {
+            updateKPIs(data);
+            initScatterChart(data);
+            initBarChart(data);
+            initPieChart(data);
+        }
+
+        function updateDashboard(data) {
+            updateKPIs(data);
+            updateCharts(data);
+        }
+
+        function updateKPIs(data) {
+            const total = data.length;
+            if (total === 0) {
+                document.getElementById('total-students').innerText = '0';
+                document.getElementById('avg-score').innerText = '0';
+                document.getElementById('max-score').innerText = '0';
+                document.getElementById('study-hours').innerText = '0h';
+                return;
+            }
+            const avg = data.reduce((acc, curr) => acc + curr['Exam Score'], 0) / total;
+            const max = Math.max(...data.map(d => d['Exam Score']));
+            const study = data.reduce((acc, curr) => acc + curr['Study Hours'], 0) / total;
+
+            document.getElementById('total-students').innerText = total;
+            document.getElementById('avg-score').innerText = avg.toFixed(1);
+            document.getElementById('max-score').innerText = max;
+            document.getElementById('study-hours').innerText = study.toFixed(1) + 'h';
+        }
+
+        function updateCharts(data) {
+            // Scatter update
+            const scatterData = data.map(d => [d['Study Hours'], d['Exam Score']]);
+            charts.scatter.updateSeries([{ data: scatterData }]);
+
+            // Bar update
+            const ageGroup = {};
+            data.forEach(d => {
+                const age = d['Age'];
+                if(!ageGroup[age]) ageGroup[age] = { sum: 0, count: 0 };
+                ageGroup[age].sum += d['Exam Score'];
+                ageGroup[age].count++;
+            });
+            const ages = Object.keys(ageGroup).sort();
+            const avgs = ages.map(age => (ageGroup[age].sum / ageGroup[age].count).toFixed(1));
+            charts.bar.updateSeries([{ data: avgs }]);
+            charts.bar.updateOptions({ xaxis: { categories: ages } });
+
+            // Pie update
+            const yes = data.filter(d => d['Part-Time Job'] === 'Yes').length;
+            const no = data.filter(d => d['Part-Time Job'] === 'No').length;
+            charts.pie.updateSeries([yes, no]);
+        }
+
+        function initScatterChart(data) {
+            const seriesData = data.map(d => [d['Study Hours'], d['Exam Score']]);
+            const options = {
+                series: [{ name: 'Estudiantes', data: seriesData }],
+                chart: { height: 350, type: 'scatter', zoom: { enabled: true, type: 'xy' }, toolbar: { show: false }, background: 'transparent' },
+                theme: { mode: 'dark' },
+                xaxis: { title: { text: 'Horas de Estudio' } },
+                yaxis: { title: { text: 'Puntaje Examen' } },
+                colors: ['#38bdf8'],
+                markers: { size: 6, opacity: 0.6, strokeWidth: 0 }
+            };
+            charts.scatter = new ApexCharts(document.querySelector("#scatter-chart"), options);
+            charts.scatter.render();
+        }
+
+        function initBarChart(data) {
+            const ageGroup = {};
+            data.forEach(d => {
+                const age = d['Age'];
+                if(!ageGroup[age]) ageGroup[age] = { sum: 0, count: 0 };
+                ageGroup[age].sum += d['Exam Score'];
+                ageGroup[age].count++;
+            });
+            const ages = Object.keys(ageGroup).sort();
+            const avgs = ages.map(age => (ageGroup[age].sum / ageGroup[age].count).toFixed(1));
+            const options = {
+                series: [{ name: 'Promedio', data: avgs }],
+                chart: { type: 'bar', height: 350, toolbar: { show: false } },
+                plotOptions: { bar: { borderRadius: 8, columnWidth: '50%', distributed: true } },
+                xaxis: { categories: ages },
+                theme: { mode: 'dark' },
+                colors: ['#38bdf8', '#818cf8', '#a78bfa', '#c084fc', '#e879f9', '#f472b6', '#fb7185'],
+                dataLabels: { enabled: false }
+            };
+            charts.bar = new ApexCharts(document.querySelector("#bar-chart"), options);
+            charts.bar.render();
+        }
+
+        function initPieChart(data) {
+            const yes = data.filter(d => d['Part-Time Job'] === 'Yes').length;
+            const no = data.filter(d => d['Part-Time Job'] === 'No').length;
+            const options = {
+                series: [yes, no],
+                chart: { type: 'donut', height: 350 },
+                labels: ['Con Trabajo', 'Sin Trabajo'],
+                theme: { mode: 'dark' },
+                colors: ['#fb7185', '#38bdf8'],
+                stroke: { show: false },
+                legend: { position: 'bottom' }
+            };
+            charts.pie = new ApexCharts(document.querySelector("#pie-chart"), options);
+            charts.pie.render();
+        }
+
+        loadData();
+    </script>
+</body>
+</html>
