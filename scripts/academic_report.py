@@ -5,6 +5,7 @@ def generate_report():
     # Caminos de archivos
     current_dir = os.path.dirname(os.path.abspath(__file__))
     data_path = os.path.join(current_dir, "..", "datos", "student_performance_dataset_cleaned.csv")
+    output_path = os.path.join(current_dir, "..", "ANALISIS_RENDIMIENTO.md")
     
     if not os.path.exists(data_path):
         print(f"Error: No se encontró el archivo en {data_path}")
@@ -15,33 +16,45 @@ def generate_report():
     df = pd.read_csv(data_path)
     print(f"Datos cargados: {len(df)} registros encontrados.")
     
-    print("\n" + "="*50)
-    print("REPORTE GENERAL DE RENDIMIENTO ACADÉMICO")
-    print("="*50 + "\n")
-    
     # 1. Estadísticas Descriptivas Generales
-    stats = df['Exam Score'].describe()
-    print("Estadísticas Generales del Puntaje de Examen:")
-    print(stats.to_frame().T.to_string(index=False))
-    print("-" * 50)
+    stats = df['Exam Score'].describe().to_frame().T
     
     # 2. Rendimiento por Trabajo de Medio Tiempo (Promedio)
     job_performance = df.groupby('Part-Time Job')['Exam Score'].agg(['mean', 'count', 'min', 'max']).rename(columns={'mean': 'Promedio', 'count': 'Total Estudiantes', 'min': 'Mínimo', 'max': 'Máximo'})
-    print("\nRendimiento por Trabajo de Medio Tiempo:")
-    print(job_performance.to_string())
-    print("-" * 50)
     
     # 3. Rendimiento por Edad (Promedio)
-    age_performance = df.groupby('Age')['Exam Score'].mean().sort_index()
-    print("\nPromedio de Puntaje por Edad:")
-    print(age_performance.to_frame(name='Promedio Puntaje').to_string())
-    print("-" * 50)
+    age_performance = df.groupby('Age')['Exam Score'].mean().sort_index().to_frame(name='Promedio Puntaje')
     
     # 4. Correlaciones rápidas
-    correlations = df[['Study Hours', 'Sleep Hours', 'Total Screen Time', 'Exam Score']].corr()['Exam Score'].drop('Exam Score')
-    print("\nCorrelación con el Puntaje de Examen:")
-    print(correlations.to_frame(name='Correlación').to_string())
+    correlations = df[['Study Hours', 'Sleep Hours', 'Total Screen Time', 'Exam Score']].corr()['Exam Score'].drop('Exam Score').to_frame(name='Correlación')
+
+    # Generar contenido Markdown
+    md_content = f"""# Análisis de Rendimiento Académico
+
+## 1. Estadísticas Generales del Puntaje de Examen
+{stats.to_markdown(index=False)}
+
+## 2. Rendimiento por Trabajo de Medio Tiempo
+{job_performance.to_markdown()}
+
+## 3. Promedio de Puntaje por Edad
+{age_performance.to_markdown()}
+
+## 4. Correlación con el Puntaje de Examen
+{correlations.to_markdown()}
+
+---
+*Reporte generado automáticamente por academic_report.py*
+"""
+    
+    with open(output_path, "w", encoding="utf-8") as f:
+        f.write(md_content)
+    
+    print(f"\nReporte Markdown generado exitosamente en: {output_path}")
+    print("\n" + "="*50)
+    print("RESUMEN MOSTRADO EN CONSOLA")
     print("="*50)
+    print(md_content)
 
 if __name__ == "__main__":
     generate_report()
